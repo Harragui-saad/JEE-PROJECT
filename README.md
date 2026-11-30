@@ -118,5 +118,4 @@ added soon.
 To be defined (MIT recommended for an educational project).
 
 ## Author
-
-**AHAIDOUS Khadija**   | [GitHub](https://github.com/kahaidous>) · [LinkedIn](https://www.linkedin.com/in/khadijaahaidous)
+ME
