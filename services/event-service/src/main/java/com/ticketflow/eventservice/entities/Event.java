@@ -49,7 +49,7 @@ public class Event {
         // required by JPA
     }
 
-    /** A new event always starts as a DRAFT. */
+
     public Event(String title, String description, String venue, Instant startsAt,
                  BigDecimal price, int capacity) {
         this.title = title;
