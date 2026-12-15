@@ -35,7 +35,7 @@ public class BookingController {
         return ResponseEntity.created(location).body(created);
     }
 
-    /** All bookings, newest first. Optional {@code ?customerId=} filter. */
+
     @GetMapping
     List<BookingResponse> list(@RequestParam(required = false) Long customerId) {
         return service.list(customerId).stream().map(BookingResponse::from).toList();
