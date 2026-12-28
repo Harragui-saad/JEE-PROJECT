@@ -40,8 +40,8 @@ public class BookingService {
         this.clock = clock;
     }
 
-    /** Books {@code quantity} seats of an event for a customer. */
-    public Booking book(Long eventId, Long customerId, int quantity) {
+    /** Books {@code quantity} seats of an event. The owner is the token's subject, given by the controller. */
+    public Booking book(Long eventId, Long customerId, String ownerSub, int quantity) {
         EventView event = fetchEvent(eventId);
         if (!"PUBLISHED".equals(event.status())) {
             throw new BookingRuleException("The event is not open for booking");
@@ -59,7 +59,7 @@ public class BookingService {
             if (inventory.reserve(eventId, quantity, event.capacity()) == 0) {
                 throw new BookingRuleException("Not enough seats left for this event");
             }
-            return bookings.save(new Booking(eventId, event.title(), customerId,
+            return bookings.save(new Booking(eventId, event.title(), customerId, ownerSub,
                     quantity, event.price(), Instant.now(clock)));
         });
     }
@@ -79,21 +79,31 @@ public class BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Booking " + id + " not found"));
     }
 
-    /** All bookings, or only those of one customer. Newest first. */
-    public List<Booking> list(Long customerId) {
-        return customerId == null
-                ? bookings.findAllByOrderByCreatedAtDescIdDesc()
-                : bookings.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId);
+    /** The bookings owned by this subject, newest first. */
+    public List<Booking> listOwnedBy(String ownerSub) {
+        return bookings.findByOwnerSubOrderByCreatedAtDescIdDesc(ownerSub);
     }
 
     private EventView fetchEvent(Long eventId) {
         try {
             return events.get(eventId);
-        } catch (FeignException e) {
-            if (e.status() == 404) {
+        } catch (RuntimeException e) {
+            // The circuit breaker can wrap the Feign error (NoFallbackAvailableException):
+            // look for the FeignException in the causes to keep the 404 / 503 mapping.
+            FeignException feign = feignCause(e);
+            if (feign != null && feign.status() == 404) {
                 throw new ResourceNotFoundException("Event " + eventId + " not found");
             }
             throw new UpstreamUnavailableException("event service", e);
         }
+    }
+
+    private static FeignException feignCause(Throwable t) {
+        for (Throwable cur = t; cur != null; cur = cur.getCause()) {
+            if (cur instanceof FeignException feign) {
+                return feign;
+            }
+        }
+        return null;
     }
 }

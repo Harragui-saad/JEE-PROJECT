@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -39,6 +43,10 @@ import org.springframework.test.web.servlet.MockMvc;
 class EventClientContractTest {
 
     private static final HttpServer EVENT_SERVICE = startFakeEventService();
+
+    /** A signed-in customer, as the gateway would forward them. */
+    private static final RequestPostProcessor CUSTOMER =
+            jwt().jwt(j -> j.subject("salma")).authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
 
     @Autowired
     EventClient client;
@@ -131,26 +139,37 @@ class EventClientContractTest {
 
     @Test
     void anUnknownEventBecomesAFeign404() {
-        assertThatThrownBy(() -> client.get(2L))
-                .isInstanceOfSatisfying(FeignException.class, e -> assertThat(e.status()).isEqualTo(404));
+        Throwable thrown = catchThrowable(() -> client.get(2L));
+        assertThat(feignCause(thrown)).isNotNull();
+        assertThat(feignCause(thrown).status()).isEqualTo(404);
     }
 
     @Test
     void aSlowServiceIsCutOffByTheReadTimeout() {
         long begin = System.nanoTime();
 
-        assertThatThrownBy(() -> client.get(3L)).isInstanceOf(FeignException.class);
+        assertThat(feignCause(catchThrowable(() -> client.get(3L)))).isNotNull();
 
         long elapsedMillis = (System.nanoTime() - begin) / 1_000_000;
         assertThat(elapsedMillis).as("the call must stop around the 500 ms timeout, not wait for the 2 s answer")
                 .isLessThan(1500);
     }
 
+    /** The circuit breaker may wrap the Feign error: find it in the causes. */
+    private static FeignException feignCause(Throwable t) {
+        for (Throwable cur = t; cur != null; cur = cur.getCause()) {
+            if (cur instanceof FeignException feign) {
+                return feign;
+            }
+        }
+        return null;
+    }
+
     // ---- through the whole service ----
 
     @Test
     void bookingWorksEndToEndWithTheRealClient() throws Exception {
-        mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/bookings").with(CUSTOMER).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"eventId\":5,\"customerId\":42,\"quantity\":2}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.eventTitle").value("Jazz night"))
@@ -160,11 +179,11 @@ class EventClientContractTest {
     @Test
     void aFailingOrSlowEventServiceGives503AndAMissingOneGives404() throws Exception {
         for (int broken : new int[] {3, 4}) { // 3 = too slow, 4 = HTTP 500
-            mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON)
+            mockMvc.perform(post("/api/bookings").with(CUSTOMER).contentType(MediaType.APPLICATION_JSON)
                             .content("{\"eventId\":" + broken + ",\"customerId\":42,\"quantity\":1}"))
                     .andExpect(status().isServiceUnavailable());
         }
-        mockMvc.perform(post("/api/bookings").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/bookings").with(CUSTOMER).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"eventId\":2,\"customerId\":42,\"quantity\":1}"))
                 .andExpect(status().isNotFound());
     }

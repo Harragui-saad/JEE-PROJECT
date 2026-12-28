@@ -14,10 +14,12 @@ public record EventResponse(
         BigDecimal price,
         int capacity,
         EventStatus status,
-        Instant createdAt) {
+        Instant createdAt,
+        String organizerName) {
 
     public static EventResponse from(Event e) {
         return new EventResponse(e.getId(), e.getTitle(), e.getDescription(), e.getVenue(),
-                e.getStartsAt(), e.getPrice(), e.getCapacity(), e.getStatus(), e.getCreatedAt());
+                e.getStartsAt(), e.getPrice(), e.getCapacity(), e.getStatus(), e.getCreatedAt(),
+                e.getOrganizerName());
     }
 }

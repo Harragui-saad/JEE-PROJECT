@@ -14,7 +14,8 @@ class EventTest {
 
     private static Event newEvent(int capacity) {
         return new Event("Concert", "Live", "Casablanca",
-                Instant.now().plus(30, ChronoUnit.DAYS), new BigDecimal("150.00"), capacity);
+                Instant.now().plus(30, ChronoUnit.DAYS), new BigDecimal("150.00"), capacity,
+                "karim", "karim");
     }
 
     private static void rename(Event event, int capacity) {

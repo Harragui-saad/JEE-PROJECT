@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class BookingTest {
 
     private static Booking booking(int quantity) {
-        return new Booking(1L, "Jazz night", 42L, quantity, new BigDecimal("150.00"), Instant.now());
+          return new Booking(1L, "Jazz night", 42L, "test-owner", quantity, new BigDecimal("150.00"), Instant.now());
     }
 
     @Test

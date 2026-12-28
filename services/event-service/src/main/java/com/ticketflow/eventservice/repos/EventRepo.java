@@ -12,4 +12,8 @@ public interface EventRepo extends JpaRepository<Event, Long> {
     List<Event> findByStatusOrderByStartsAtAsc(EventStatus status);
 
     List<Event> findByStatusAndVenueIgnoreCaseOrderByStartsAtAsc(EventStatus status, String venue);
+
+    List<Event> findByOwnerSubOrderByStartsAtAsc(String ownerSub);
+
+    List<Event> findAllByOrderByStartsAtAsc();
 }

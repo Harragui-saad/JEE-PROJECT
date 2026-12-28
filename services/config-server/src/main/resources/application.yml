@@ -20,7 +20,7 @@ spring:
           refresh-rate: ${CONFIG_GIT_REFRESH_RATE:30}
           timeout: 10
 
-        # LOCAL FILES backend: serves the config-repo/ folder packaged in the jar or specified by CONFIG_REPO
+
         native:
           search-locations: ${CONFIG_REPO:classpath:/config-repo/}
 

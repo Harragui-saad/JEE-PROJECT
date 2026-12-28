@@ -31,6 +31,9 @@ public class Booking {
     @Column(nullable = false)
     private Long customerId;
 
+    @Column(nullable = false, length = 64)
+    private String ownerSub;
+
     @Column(nullable = false)
     private int quantity;
 
@@ -50,7 +53,7 @@ public class Booking {
     protected Booking() { // required by JPA
     }
 
-    public Booking(Long eventId, String eventTitle, Long customerId, int quantity,
+    public Booking(Long eventId, String eventTitle, Long customerId,String ownerSub, int quantity,
                    BigDecimal unitPrice, Instant createdAt) {
         if (quantity < 1) {
             throw new IllegalArgumentException("quantity must be at least 1");
@@ -58,6 +61,7 @@ public class Booking {
         this.eventId = eventId;
         this.eventTitle = eventTitle;
         this.customerId = customerId;
+        this.ownerSub = ownerSub;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
         this.totalPrice = unitPrice.multiply(BigDecimal.valueOf(quantity));
@@ -76,6 +80,7 @@ public class Booking {
     public Long getEventId() { return eventId; }
     public String getEventTitle() { return eventTitle; }
     public Long getCustomerId() { return customerId; }
+    public String getOwnerSub() { return ownerSub; }
     public int getQuantity() { return quantity; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public BigDecimal getTotalPrice() { return totalPrice; }

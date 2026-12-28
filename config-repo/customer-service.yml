@@ -1,6 +1,6 @@
 ticketflow:
   demo:
-    message: "Hello from the Config Server - Github-"
+    message: "Hello from the Config Server "
 
 spring:
   datasource:
