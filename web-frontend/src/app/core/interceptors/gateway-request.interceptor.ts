@@ -3,8 +3,25 @@ import { inject } from '@angular/core';
 import { finalize, tap } from 'rxjs';
 import { ApiTraceService } from '../services/api-trace.service';
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../../environments/environment';
+
+/**
+ * Only calls to the TicketFlow API Gateway receive the correlation id and the bearer token.
+ * Other origins (e.g. Keycloak's OIDC endpoints) must not get these custom headers,
+ * otherwise the browser's CORS preflight fails.
+ */
+function isGatewayCall(url: string): boolean {
+  if (url.startsWith('/')) {
+    return true;
+  }
+  return environment.gatewayBaseUrl !== '' && url.startsWith(environment.gatewayBaseUrl);
+}
 
 export const gatewayRequestInterceptor: HttpInterceptorFn = (req, next) => {
+  if (!isGatewayCall(req.url)) {
+    return next(req);
+  }
+
   const auth = inject(AuthService);
   const trace = inject(ApiTraceService);
 

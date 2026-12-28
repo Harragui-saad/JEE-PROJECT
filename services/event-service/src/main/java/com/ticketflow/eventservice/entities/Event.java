@@ -38,6 +38,14 @@ public class Event {
     @Column(nullable = false)
     private int capacity;
 
+    /** The 'sub' of the organizer's token: the real owner. Set by the server only. */
+    @Column(nullable = false, length = 64)
+    private String ownerSub;
+
+    /** The organizer's username at creation time, shown to the administrator. */
+    @Column(length = 100)
+    private String organizerName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EventStatus status = EventStatus.DRAFT;
@@ -49,15 +57,16 @@ public class Event {
         // required by JPA
     }
 
-
     public Event(String title, String description, String venue, Instant startsAt,
-                 BigDecimal price, int capacity) {
+                 BigDecimal price, int capacity, String ownerSub, String organizerName) {
         this.title = title;
         this.description = description;
         this.venue = venue;
         this.startsAt = startsAt;
         this.price = price;
         this.capacity = capacity;
+        this.ownerSub = ownerSub;
+        this.organizerName = organizerName;
     }
 
     /**
@@ -106,6 +115,8 @@ public class Event {
     public Instant getStartsAt() { return startsAt; }
     public BigDecimal getPrice() { return price; }
     public int getCapacity() { return capacity; }
+    public String getOwnerSub() { return ownerSub; }
+    public String getOrganizerName() { return organizerName; }
     public EventStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
 }

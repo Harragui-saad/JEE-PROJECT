@@ -106,7 +106,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
             </div>
           } @else {
             <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()">
-              @if (auth.isAdmin()) {
+              @if (auth.isOrganizer()) {
                 <div class="tf-form-group">
                   <label for="customerId">Book for Customer</label>
                   @if (customers().length > 0) {
@@ -353,7 +353,7 @@ export class EventDetailComponent implements OnInit {
     const customerId = this.auth.customerId();
     if (customerId !== null) {
       this.bookingForm.patchValue({ customerId });
-    } else if (this.auth.isAdmin()) {
+    } else if (this.auth.isOrganizer()) {
       this.customerApi.list(true).subscribe({
         next: (list) => {
           this.customers.set(list);

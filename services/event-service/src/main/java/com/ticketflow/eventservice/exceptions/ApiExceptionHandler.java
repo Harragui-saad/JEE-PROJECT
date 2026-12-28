@@ -22,4 +22,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleInvalidState(InvalidEventStateException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
+
+    @ExceptionHandler(NotEventOwnerException.class)
+    ProblemDetail handleNotOwner(NotEventOwnerException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
 }

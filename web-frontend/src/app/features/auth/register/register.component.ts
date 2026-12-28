@@ -144,8 +144,7 @@ export class RegisterComponent implements OnInit {
       .subscribe({
         next: (created) => {
           this.submitting.set(false);
-          this.auth.loginAsCustomer(created);
-          this.toast.success('Account Created', `Signed in as ${created.firstName} ${created.lastName}.`);
+          this.toast.success('Account Created', 'Fiche client créée. Connectez-vous avec votre compte Keycloak.');
           void this.router.navigateByUrl(this.returnUrl());
         },
         error: () => this.submitting.set(false),

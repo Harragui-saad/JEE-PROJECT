@@ -10,6 +10,7 @@ import com.ticketflow.eventservice.dto.EventRequest;
 import com.ticketflow.eventservice.entities.Event;
 import com.ticketflow.eventservice.entities.EventStatus;
 import com.ticketflow.eventservice.exceptions.EventNotFoundException;
+import com.ticketflow.eventservice.exceptions.NotEventOwnerException;
 import com.ticketflow.eventservice.repos.EventRepo;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,14 +36,19 @@ class EventServiceTest {
     private final EventRequest request = new EventRequest("Concert", "Live", "Casablanca",
             Instant.now().plus(30, ChronoUnit.DAYS), new BigDecimal("150.00"), 100);
 
+    private Event eventOwnedBy(String ownerSub) {
+        return new Event("Concert", "Live", "Casablanca",
+                Instant.now().plus(30, ChronoUnit.DAYS), new BigDecimal("150.00"), 100, ownerSub, ownerSub);
+    }
+
     @Test
-    void createSavesADraft() {
+    void createSavesADraftOwnedByTheCaller() {
         when(repo.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Event saved = service.create(request);
+        Event saved = service.create(request, "karim", "karim");
 
         assertThat(saved.getStatus()).isEqualTo(EventStatus.DRAFT);
-        assertThat(saved.getTitle()).isEqualTo("Concert");
+        assertThat(saved.getOwnerSub()).isEqualTo("karim");
         verify(repo).save(any(Event.class));
     }
 
@@ -53,12 +60,25 @@ class EventServiceTest {
     }
 
     @Test
-    void publishMovesTheEventToPublished() {
-        Event event = new Event("Concert", "Live", "Casablanca",
-                Instant.now().plus(30, ChronoUnit.DAYS), new BigDecimal("150.00"), 100);
-        when(repo.findById(1L)).thenReturn(Optional.of(event));
+    void theOwnerCanPublish() {
+        when(repo.findById(1L)).thenReturn(Optional.of(eventOwnedBy("karim")));
 
-        assertThat(service.publish(1L).getStatus()).isEqualTo(EventStatus.PUBLISHED);
+        assertThat(service.publish(1L, "karim", false).getStatus()).isEqualTo(EventStatus.PUBLISHED);
+    }
+
+    @Test
+    void anotherOrganizerCannotPublish() {
+        when(repo.findById(1L)).thenReturn(Optional.of(eventOwnedBy("karim")));
+
+        assertThatThrownBy(() -> service.publish(1L, "youssef", false))
+                .isInstanceOf(NotEventOwnerException.class);
+    }
+
+    @Test
+    void anAdministratorCanPublishAnyEvent() {
+        when(repo.findById(1L)).thenReturn(Optional.of(eventOwnedBy("karim")));
+
+        assertThat(service.publish(1L, "amina", true).getStatus()).isEqualTo(EventStatus.PUBLISHED);
     }
 
     @Test
@@ -67,7 +87,7 @@ class EventServiceTest {
 
         assertThat(service.listPublished(null)).isEmpty();
         assertThat(service.listPublished("  ")).isEmpty();
-        verify(repo, org.mockito.Mockito.times(2)).findByStatusOrderByStartsAtAsc(EventStatus.PUBLISHED);
+        verify(repo, Mockito.times(2)).findByStatusOrderByStartsAtAsc(EventStatus.PUBLISHED);
     }
 
     @Test

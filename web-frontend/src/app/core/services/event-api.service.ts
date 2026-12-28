@@ -40,6 +40,13 @@ export class EventApiService {
     );
   }
 
+  /** The events of the connected organizer, whatever their status (GET /api/events/mine). */
+  listMine(): Observable<EventResponse[]> {
+    return this.http.get<EventResponse[]>(`${this.baseUrl}/mine`).pipe(
+      tap((events) => events.forEach((e) => this.rememberEventId(e.id))),
+    );
+  }
+
   create(payload: EventRequest): Observable<EventResponse> {
     return this.http.post<EventResponse>(this.baseUrl, payload).pipe(
       tap((e) => this.rememberEventId(e.id)),

@@ -1,48 +1,50 @@
+import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
+import { fakeOidc, tokenFor } from '../testing/auth-test-helpers';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
   let service: AuthService;
 
   beforeEach(() => {
-    localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: OidcSecurityService, useValue: fakeOidc() },
+        { provide: HttpClient, useValue: {} },
+      ],
     });
     service = TestBed.inject(AuthService);
   });
 
-  it('starts as GUEST when no session is stored', () => {
+  it('is a guest until a token is applied', () => {
     expect(service.isAuthenticated()).toBeFalse();
     expect(service.role()).toBe('GUEST');
-    expect(service.customerId()).toBeNull();
   });
 
-  it('logs in as CUSTOMER and persists session', () => {
-    service.loginAsCustomer({
-      id: 42,
-      firstName: 'Sara',
-      lastName: 'Idrissi',
-      email: 'sara@example.com',
-      phone: null,
-      createdAt: '2026-12-01T00:00:00Z',
-    });
+  it('reads the realm role and the customer id from the token', () => {
+    service.applyToken(tokenFor('salma', 'CUSTOMER', 1));
 
-    expect(service.isAuthenticated()).toBeTrue();
-    expect(service.isCustomer()).toBeTrue();
+    expect(service.role()).toBe('CUSTOMER');
+    expect(service.customerId()).toBe(1);
     expect(service.isAdmin()).toBeFalse();
-    expect(service.customerId()).toBe(42);
     expect(service.hasAnyRole(['CUSTOMER', 'ADMIN'])).toBeTrue();
   });
 
-  it('logs in as ADMIN and logs out cleanly', () => {
-    service.loginAsAdmin('Organizer', 'org@ticketflow.local');
-    expect(service.isAdmin()).toBeTrue();
-    expect(service.customerId()).toBeNull();
+  it('gives organizers the organizer console but not the admin-only views', () => {
+    service.applyToken(tokenFor('karim', 'ORGANIZER'));
 
-    service.logout('/events');
+    expect(service.isOrganizer()).toBeTrue();
+    expect(service.isAdmin()).toBeFalse();
+    expect(service.customerId()).toBeNull();
+  });
+
+  it('clears the session when the token is missing or unreadable', () => {
+    service.applyToken(tokenFor('amina', 'ADMIN'));
+    service.applyToken('not-a-jwt');
+
     expect(service.isAuthenticated()).toBeFalse();
-    expect(service.role()).toBe('GUEST');
   });
 });

@@ -2,6 +2,8 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
+import { fakeOidc, tokenFor } from '../testing/auth-test-helpers';
 import { AuthService } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
 import { gatewayRequestInterceptor } from './gateway-request.interceptor';
@@ -14,10 +16,10 @@ describe('HTTP Interceptors', () => {
   let toast: ToastService;
 
   beforeEach(() => {
-    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: OidcSecurityService, useValue: fakeOidc() },
         provideHttpClient(withInterceptors([gatewayRequestInterceptor, httpErrorInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -32,15 +34,9 @@ describe('HTTP Interceptors', () => {
     httpMock.verify();
   });
 
-  it('attaches X-Correlation-Id and authenticated session headers', () => {
-    auth.loginAsCustomer({
-      id: 12,
-      firstName: 'Nadia',
-      lastName: 'Fassi',
-      email: 'nadia@example.com',
-      phone: null,
-      createdAt: '2026-12-01T00:00:00Z',
-    });
+  it('attaches X-Correlation-Id and the bearer token of the signed-in user', () => {
+    const token = tokenFor('salma', 'CUSTOMER', 12);
+    auth.applyToken(token);
 
     http.get('/event-service/api/events').subscribe();
 
@@ -48,7 +44,7 @@ describe('HTTP Interceptors', () => {
     expect(req.request.headers.has('X-Correlation-Id')).toBeTrue();
     expect(req.request.headers.get('X-User-Role')).toBe('CUSTOMER');
     expect(req.request.headers.get('X-Customer-Id')).toBe('12');
-    expect(req.request.headers.get('Authorization')).toContain('Bearer ');
+    expect(req.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
     req.flush([]);
   });
 

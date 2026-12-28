@@ -21,7 +21,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
         <p>Browse live published events served via <span class="tf-mono">/event-service/api/events</span></p>
       </div>
 
-      @if (auth.isAdmin()) {
+      @if (auth.isOrganizer()) {
         <a routerLink="/admin/events" class="tf-btn tf-btn-primary">+ Manage Events</a>
       }
     </div>
@@ -73,7 +73,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
         @if (venueFilter() || searchText()) {
           <button type="button" class="tf-btn tf-btn-secondary" (click)="clearFilters()">Clear Filters</button>
         }
-        @if (auth.isAdmin()) {
+        @if (auth.isOrganizer()) {
           <a routerLink="/admin/events" class="tf-btn tf-btn-primary">Create & Publish Event</a>
         } @else if (!auth.isAuthenticated()) {
           <a routerLink="/login" class="tf-btn tf-btn-primary">Sign In as Organizer</a>

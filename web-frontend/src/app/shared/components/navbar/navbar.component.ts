@@ -2,12 +2,13 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { DiagnosticsApiService } from '../../../core/services/diagnostics-api.service';
+import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, StatusBadgeComponent],
+  imports: [RouterLink, RouterLinkActive, StatusBadgeComponent, NotificationBellComponent],
   template: `
     <header class="navbar">
       <div class="tf-container nav-inner">
@@ -41,8 +42,8 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
             <a routerLink="/profile" routerLinkActive="active">My Profile</a>
           }
 
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin" routerLinkActive="active">Admin Console</a>
+          @if (auth.isOrganizer()) {
+            <a routerLink="/admin" routerLinkActive="active">Organizer Console</a>
           }
         </nav>
 
@@ -59,6 +60,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
           @if (auth.session(); as session) {
             <div class="user-chip">
+              <app-notification-bell />
               <div class="user-meta">
                 <span class="user-name">{{ session.displayName }}</span>
                 <app-status-badge [status]="session.role" />
